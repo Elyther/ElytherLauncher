@@ -19,7 +19,7 @@ jobs:
           - platform: 2
             platform_name: ios
     
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Remove work folders
         run: |
@@ -84,7 +84,7 @@ jobs:
 
       - name: Build for ${{ matrix.platform_name }}
         run: |
-          export PATH=/opt/homebrew/bin:$PATH
+          export PATH="$(brew --prefix)/bin:$(brew --prefix)/sbin:$PATH"
           export SLIMMED=1
           if [ "${{ matrix.platform_name }}" == "ios" ]; then
             # Build ipa and tipa for iOS
