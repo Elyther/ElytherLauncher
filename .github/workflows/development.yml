@@ -31,26 +31,25 @@ jobs:
           ls -lah ./
           rm -rf ./* || true
           rm -rf ./.??* || true
-          echo "Workspace cleaned"
-          ls -lah ./
 
       - name: Install dependencies
         run: |
+          set -e
+
           brew unlink openssl@1.1 || true
-          brew install make ldid temurin@8
+          rm -f /usr/local/bin/openssl
 
-          echo "$(brew --prefix)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix)/sbin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix openssl@3)/bin" >> "$GITHUB_PATH"
+          brew install make temurin@8
+          brew install ldid
 
-          echo "Java version:"
-          java -version
+          echo "/usr/local/opt/openssl@3/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/sbin" >> "$GITHUB_PATH"
 
-          echo "Make version:"
           gmake --version
-
-          echo "LDID version:"
           ldid -h || true
+          java -version
+          /usr/local/opt/openssl@3/bin/openssl version
 
       - name: Checkout repository
         uses: actions/checkout@main
@@ -115,55 +114,45 @@ jobs:
           git commit -am "CI: Update gl4es" || true
           git push
 
-      - name: Build for ${{ matrix.platform_name }}
+      - name: Build for iOS
         run: |
-          export PATH="$(brew --prefix)/bin:$(brew --prefix)/sbin:$(brew --prefix openssl@3)/bin:$PATH"
+          export PATH="/usr/local/bin:/usr/local/sbin:/usr/local/opt/openssl@3/bin:$PATH"
           export SLIMMED=1
 
-          if [ "${{ matrix.platform_name }}" == "ios" ]; then
+          echo "Building regular IPA..."
 
-            echo "Building regular IPA..."
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
+          gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2
 
-            echo "Building TrollStore TIPA..."
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
+          echo "Building TrollStore TIPA..."
 
-          elif [ "${{ matrix.platform_name }}" == "tvos" ]; then
-
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }} TROLLSTORE_JIT_ENT=1
-
-          else
-
-            gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=${{ matrix.platform }}
-
-          fi
+          gmake -j$(sysctl -n hw.ncpu) dsym package PLATFORM=2 TROLLSTORE_JIT_ENT=1
 
       - name: Upload regular IPA
         uses: actions/upload-artifact@main
         with:
           name: ElytherLauncher-ios
-          path: artifacts/com.congcq.hynis-*-${{ matrix.platform_name }}.ipa
+          path: artifacts/com.congcq.hynis-*-ios.ipa
           if-no-files-found: error
 
       - name: Upload regular TIPA
         uses: actions/upload-artifact@main
         with:
           name: ElytherLauncher-ios-trollstore
-          path: artifacts/com.congcq.hynis-*-${{ matrix.platform_name }}-trollstore.tipa
+          path: artifacts/com.congcq.hynis-*-ios-trollstore.tipa
           if-no-files-found: warn
 
       - name: Upload slimmed IPA
         uses: actions/upload-artifact@main
         with:
           name: ElytherLauncher-slimmed-ios
-          path: artifacts/com.congcq.hynis.slimmed-*-${{ matrix.platform_name }}.ipa
+          path: artifacts/com.congcq.hynis.slimmed-*-ios.ipa
           if-no-files-found: warn
 
       - name: Upload slimmed TIPA
         uses: actions/upload-artifact@main
         with:
           name: ElytherLauncher-slimmed-ios-trollstore
-          path: artifacts/com.congcq.hynis.slimmed-*-${{ matrix.platform_name }}-trollstore.tipa
+          path: artifacts/com.congcq.hynis.slimmed-*-ios-trollstore.tipa
           if-no-files-found: warn
 
       - name: Upload Hynis dSYM
