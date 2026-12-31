@@ -11,6 +11,10 @@
 
 #include "utils.h"
 
+#import <mach/mach.h>
+#import <mach/task.h>
+#import <mach/exception_types.h>
+
 #import "ios_uikit_bridge.h"
 #import "JavaLauncher.h"
 #import "LauncherPreferences.h"
